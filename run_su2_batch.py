@@ -22,11 +22,12 @@ CONFIG_FILE = "lam_flatplate.cfg"
 BASE_DIR = r"C:\Users\ymarc\OneDrive\Desktop\ITA_2025\AED_26\Lab9_Atividade1710_Refactored"
 DIR_HORIZONTAL = os.path.join(BASE_DIR, "Analise_Horizontal")
 DIR_VERTICAL = os.path.join(BASE_DIR, "Analise_Vertical")
+DIR_REFINE = os.path.join(BASE_DIR, "Analise_Refinada")
 
 def get_mesh_files(directory):
     """Retorna lista de arquivos de malha a serem processados"""
     # Busca todas as malhas mesh_*.su2 no diretório especificado
-    search_pattern = os.path.join(directory, "mesh_d*.su2")
+    search_pattern = os.path.join(directory, "mesh_*.su2")
     mesh_files = glob.glob(search_pattern)
     mesh_files.sort()  # Ordena alfabeticamente
     return mesh_files
@@ -151,9 +152,10 @@ def main():
     print("Escolha o diretório para processar:")
     print("1. Análise Horizontal (variando x_inlet)")
     print("2. Análise Vertical (variando H_dom)")
-    print("3. Diretório atual")
+    print("3. Análise Refinada")
+    print("4. Diretório atual")
     
-    choice = input("\nEscolha (1-3): ").strip()
+    choice = input("\nEscolha (1-4): ").strip()
     
     if choice == '1':
         work_dir = DIR_HORIZONTAL
@@ -162,8 +164,15 @@ def main():
         work_dir = DIR_VERTICAL
         analysis_type = "Vertical"
     elif choice == '3':
+        work_dir = DIR_REFINE
+        analysis_type = "Refinada"
+    elif choice == '3':
+        work_dir = DIR_REFINE
+        analysis_type = "Refinada"
+    elif choice == '4':
         work_dir = BASE_DIR
         analysis_type = "Diretório atual"
+    
     else:
         print("Opção inválida!")
         return
@@ -181,7 +190,7 @@ def main():
     mesh_files = get_mesh_files(work_dir)
     
     if not mesh_files:
-        print(f"\n✗ Nenhuma malha encontrada no padrão 'mesh_d*.su2' em {work_dir}")
+        print(f"\n✗ Nenhuma malha encontrada no padrão 'mesh_*.su2' em {work_dir}")
         return
     
     print(f"Malhas encontradas: {len(mesh_files)}")

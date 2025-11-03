@@ -17,8 +17,7 @@ GEO_TEMP = "placa_temp.geo"
 
 # Diretórios de saída
 BASE_DIR = r"C:\Users\ymarc\OneDrive\Desktop\ITA_2025\AED_26\Lab9_Atividade1710_Refactored"
-DIR_HORIZONTAL = os.path.join(BASE_DIR, "Analise_Horizontal")
-DIR_VERTICAL = os.path.join(BASE_DIR, "Analise_Vertical")
+DIR_REFINE = os.path.join(BASE_DIR, "Analise_Refinada")
 
 def find_gmsh():
     """Tenta encontrar o executável do GMSH em locais comuns"""
@@ -47,19 +46,19 @@ def find_gmsh():
     
     return None
 
-def create_geo_file(x_inlet, H_dom, output_geo):
+def create_geo_file(x_inlet, H_dom, output_geo, ref):
     """Cria arquivo .geo com parâmetros especificados"""
 
     # Cálculo de x_inlet corrigido (progressão horizontal)
     rh=1.12
-    lh0=0.06*(rh-1)/((rh**25)-1)
+    lh0=0.06*(rh-1)/((rh**(np.floor(25*ref)))-1)
     print(f"lh0 = {lh0}")
     n_h = np.floor(np.log(-(x_inlet/lh0)*(rh-1) + 1)/np.log(rh))
     print(f"n_h = {n_h}")
     
     # Cálculo de H_dom corrigido (progressão vertical)
     rv=1.2
-    lv0=0.03*(rv-1)/((rv**65)-1)  # Comprimento inicial vertical (baseado no comprimento da placa)
+    lv0=0.03*(rv-1)/((rv**(np.floor(65*ref)))-1)  # Comprimento inicial vertical (baseado no comprimento da placa)
     print(f"lv0 = {lv0}")
     n_v = np.floor(np.log((H_dom/lv0)*(rv-1) + 1)/np.log(rv))
     print(f"n_v = {n_v}")
@@ -94,14 +93,14 @@ Line(4)={{4,5}};
 Line(5)={{5,6}};
 Line(6)={{6,1}};
 
-Transfinite Curve {{1}} = {int(n_h)} Using Progression 1/rh; 
-Transfinite Curve {{2}} = 41 Using Progression rh;
-Transfinite Curve {{3}} = {int(n_v)} Using Progression rv;
-Transfinite Curve {{3}} = {int(n_v)} Using Progression rv;
-Transfinite Curve {{4}} = 41 Using Progression 1/rh;
-Transfinite Curve {{5}} = {int(n_h)} Using Progression rh;
-Transfinite Curve {{6}} = {int(n_v)} Using Progression 1/rv;
-Transfinite Curve {{6}} = {int(n_v)} Using Progression 1/rv;
+Transfinite Curve {{1}} = {int(np.floor(n_h*ref))} Using Progression 1/rh; 
+Transfinite Curve {{2}} = {np.floor(41*ref)} Using Progression rh;
+Transfinite Curve {{3}} = {int(np.floor(n_h*ref))} Using Progression rv;
+Transfinite Curve {{3}} = {int(np.floor(n_v*ref))} Using Progression rv;
+Transfinite Curve {{4}} = {np.floor(41*ref)} Using Progression 1/rh;
+Transfinite Curve {{5}} = {int(np.floor(n_h*ref))} Using Progression rh;
+Transfinite Curve {{6}} = {int(np.floor(n_h*ref))} Using Progression 1/rv;
+Transfinite Curve {{6}} = {int(np.floor(n_h*ref))} Using Progression 1/rv;
 
 Curve Loop(1) = {{1,2,3,4,5,6}};
 Plane Surface(1) = {{1}};
@@ -185,70 +184,26 @@ def main():
     
     print(f"[OK] GMSH encontrado: {gmsh_path}\n")
     
-    # Define os parâmetros a serem variados
-    # Baseado nas malhas existentes: d002, d004, d006, d008, d010, d012, d014
-    # Formato: (x_inlet, H_dom, mesh_id)
-    
-    print("Escolha o modo de geração:")
-    print("1. Variar apenas x_inlet (H_dom fixo em 0.03)")
-    print("2. Variar apenas H_dom (x_inlet fixo em -0.07)")
-    print("3. Arquivo Original")
-    
-    choice = input("\nEscolha (1-3): ").strip()
-    
     parameters = []
-    
-    if choice == '1':
-        # Variar x_inlet
-        x_inlet_values = [-0.02, -0.04, -0.06, -0.08, -0.10, -0.12, -0.14, -0.16, -0.18, -0.20, -0.22]
-        H_dom = 0.03
-        
-        for x_inlet in x_inlet_values:
-            mesh_id = f"d{int(abs(x_inlet)*100):03d}_H{int(H_dom*100):02d}"
-            parameters.append((x_inlet, H_dom, mesh_id))
-    
-    elif choice == '2':
-        # Variar H_dom (mantendo x_inlet fixo em -0.07)
-        x_inlet = -0.07
-        H_dom_values = [0.32, 0.34, 0.36, 0.38, 0.40, 0.42, 0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56, 0.58, 0.60, 0.62, 0.64, 0.66, 0.68, 0.70, 0.72, 0.74, 0.76, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.90, 0.92, 0.94, 0.96, 0.98, 1.00]
-        
-        for h in H_dom_values:
-            mesh_id = f"d{int(abs(x_inlet)*100):03d}_H{int(h*100):02d}"
-            parameters.append((x_inlet, h, mesh_id))
-    
-    elif choice == '3':
-        # Variar H_dom (mantendo x_inlet fixo em -0.07)
-        x_inlet = -0.06
-        H_dom = 0.03
-        mesh_id = "d006_H03"
-        parameters.append((x_inlet, H_dom, mesh_id))
+    # x_inlet = -0.0762179961597694 # Valor real
+    x_inlet = -0.0763 # Valor aproximado, para evitar erros de arredondamento
+    # H_dom = 0.4622137298403699
+    H_dom = 0.463
+    refinements = [0.25, 0.5, 1, 2, 3, 4]
+    for refinement in refinements:
+        mesh_id = f"d007_H46_ref{int(refinement*100):03d}"
+        parameters.append((x_inlet, H_dom, mesh_id, refinement))
     
 
-    else:
-        print("Opção inválida!")
-        return
-    
-    if not parameters:
-        print("Nenhum parâmetro definido!")
-        return
-    
     # Mostra resumo
     print(f"\n{'='*60}")
     print(f"Malhas a serem geradas: {len(parameters)}")
     print(f"{'='*60}")
-    for i, (d, h, mesh_id) in enumerate(parameters, 1):
-        print(f"  {i}. mesh_{mesh_id}.su2 (x_inlet={d:.4f}, H_dom={h:.4f})")
-    
-    # Define diretório de saída baseado no tipo de análise
-    if choice == '1':
-        output_dir = DIR_HORIZONTAL
-        analysis_type = "Horizontal (variando x_inlet)"
-    elif choice == '2':
-        output_dir = DIR_VERTICAL
-        analysis_type = "Vertical (variando H_dom)"
-    else:
-        output_dir = BASE_DIR
-        analysis_type = "Combinada"
+    for i, (d, h, mesh_id, ref) in enumerate(parameters, 1):
+        print(f"  {i}. mesh_{mesh_id}.su2 (x_inlet={d:.4f}, H_dom={h:.4f}, ref={ref})")
+
+    output_dir = DIR_REFINE
+    analysis_type = "Refinada"
     
     # Cria diretório se não existir
     if not os.path.exists(output_dir):
@@ -268,17 +223,17 @@ def main():
     success_count = 0
     fail_count = 0
     
-    for i, (x_inlet, H_dom, mesh_id) in enumerate(parameters, 1):
+    for i, (x_inlet, H_dom, mesh_id, ref) in enumerate(parameters, 1):
         print(f"\n{'#'*60}")
         print(f"# Malha {i}/{len(parameters)}: mesh_{mesh_id}.su2")
         print(f"# x_inlet = {x_inlet:.4f}, H_dom = {H_dom:.4f}")
         print(f"{'#'*60}")
         
         # Cria arquivo .geo temporário e obtém valores corrigidos
-        x_inlet_final, H_dom_final = create_geo_file(x_inlet, H_dom, GEO_TEMP)
+        x_inlet_final, H_dom_final = create_geo_file(x_inlet, H_dom, GEO_TEMP, ref)
         
         # Atualiza mesh_id com os valores corrigidos
-        mesh_id_final = f"d{int(abs(x_inlet_final)*100):03d}_H{int(H_dom_final*100):02d}"
+        mesh_id_final = f"d{int(abs(x_inlet_final)*100):03d}_H{int(H_dom_final*100):02d}_ref{int(ref*100):03d}"
         print(f"  mesh_id atualizado: {mesh_id} -> {mesh_id_final}")
         
         # Gera malha com o nome atualizado no diretório correto
